@@ -113,7 +113,7 @@ If bofhound refuses to parse, open an issue upstream (or patch its `ldapsearch` 
 
 ## References
 
-- MS-ADDM §XPath-Level-1 Selection language (the `ad:all` SelectionProperty)
+- MS-ADDM XPath-Level-1 Selection language (the `ad:all` SelectionProperty)
 - SharpHound schema — [BloodHound CE JSON schema v5/v6](https://github.com/SpecterOps/BloodHound/blob/main/packages/go/ein/README.md)
 - [bofhound](https://github.com/coffeegist/bofhound) — CS-log-to-SharpHound-JSON converter
 - [SOAPHound](https://github.com/FalconForceTeam/SOAPHound) — .NET reference implementation
