@@ -32,7 +32,7 @@ alias adwsldapsearch {
     $data = readb($handle, lof($path));
     closef($handle);
     if (strlen($data) == 0) {
-        berror($1, "Failed to load BOF — check path");
+        berror($1, "Failed to load BOF - check path");
         return;
     }
 

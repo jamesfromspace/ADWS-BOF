@@ -16,7 +16,7 @@ This BOF's `--attrs` accepts `*` (which expands to `<ad:SelectionProperty>ad:all
 --attrs *,ntsecuritydescriptor
 ```
 
-Requests the default LDAP attribute set **plus** the constructed `nTSecurityDescriptor` attribute. Without the explicit `ntsecuritydescriptor` bofhound can build nodes but no ACL edges — no `GenericAll`/`ForceChangePassword`/`WriteDacl`.
+Requests the default LDAP attribute set **plus** the constructed `nTSecurityDescriptor` attribute. Without the explicit `ntsecuritydescriptor` bofhound can build nodes but no ACL edges - no `GenericAll`/`ForceChangePassword`/`WriteDacl`.
 
 ## Collection recipe
 
@@ -35,12 +35,12 @@ adwsldapsearch --domain lab.local --query (objectClass=*) --attrs *,ntsecurityde
 | Attribute source | Populates |
 |---|---|
 | Default LDAP set (`ad:all`) | `objectSid`, `objectGUID`, `sAMAccountName`, `distinguishedName`, `objectClass`, `memberOf`, `primaryGroupID`, `userAccountControl`, `servicePrincipalName`, `msDS-AllowedToDelegateTo`, `msDS-AllowedToActOnBehalfOfOtherIdentity`, and every other non-constructed attribute the DC returns by default |
-| `nTSecurityDescriptor` | ACLs → `GenericAll`, `WriteOwner`, `WriteDacl`, `ForceChangePassword`, `AddMember`, `AllExtendedRights`, `WriteSPN`, ADCS-specific edges |
+| `nTSecurityDescriptor` | ACLs -> `GenericAll`, `WriteOwner`, `WriteDacl`, `ForceChangePassword`, `AddMember`, `AllExtendedRights`, `WriteSPN`, ADCS-specific edges |
 | Delegation attributes above | `AllowedToDelegate`, `AllowedToAct`, `Unconstrained` (UAC bit `TRUSTED_FOR_DELEGATION`), `TrustedToAuth` edges |
 
 ### Larger environments
 
-`(objectClass=*)` with `*,ntsecuritydescriptor` returns everything under the base DN in a single Enumerate/Pull loop — a domain with 10k objects is a few MB of NBFSE on the wire. Split by object class if you hit the beacon's output-buffer or want to isolate object types:
+`(objectClass=*)` with `*,ntsecuritydescriptor` returns everything under the base DN in a single Enumerate/Pull loop - a domain with 10k objects is a few MB of NBFSE on the wire. Split by object class if you hit the beacon's output-buffer or want to isolate object types:
 
 ```
 # users only
@@ -79,18 +79,18 @@ Outputs one `.zip` under `./bh-output` containing the SharpHound-shaped `users.j
 
 The `ldapsearch` parser expects each object to start with `-------------------` or similar separator, and each attribute on its own line as `attrName: value`. This BOF prints `[*] Object N` as the header and `  attrName                    : value` (padded, two-space indent) as attribute lines. Two known adjustments:
 
-1. **Object separator** — bofhound may treat consecutive `[*] Object N` lines as one big object. If your ingest looks like it merged everything, filter the beacon log to prepend `----` before each `[*] Object`:
+1. **Object separator** - bofhound may treat consecutive `[*] Object N` lines as one big object. If your ingest looks like it merged everything, filter the beacon log to prepend `----` before each `[*] Object`:
    ```bash
    sed -i 's/^\[\*\] Object /----\n[*] Object /' beacon_*.log
    ```
-2. **Attribute name padding** — bofhound splits on the first `:` after trimming whitespace. This BOF's padded column format is compatible; verify with `bofhound --debug` if a specific attribute isn't landing.
+2. **Attribute name padding** - bofhound splits on the first `:` after trimming whitespace. This BOF's padded column format is compatible; verify with `bofhound --debug` if a specific attribute isn't landing.
 
-If bofhound refuses to parse, open an issue upstream (or patch its `ldapsearch` parser to accept the `[*] Object N` marker — one-line regex change).
+If bofhound refuses to parse, open an issue upstream (or patch its `ldapsearch` parser to accept the `[*] Object N` marker - one-line regex change).
 
 ## Loading into BloodHound CE
 
 1. Open the BloodHound CE UI (`bh-ce` UI at `:8080` by default).
-2. **Administration → File Ingest → Upload File(s)** and drop `bh-output/*_bloodhound.zip`.
+2. **Administration -> File Ingest -> Upload File(s)** and drop `bh-output/*_bloodhound.zip`.
 3. Wait for **Status: Complete**. Object counts appear on the ingest dashboard.
 4. Query the graph. Starter queries:
    - `MATCH p=(u:User)-[:MemberOf*1..]->(g:Group {name:"DOMAIN ADMINS@LAB.LOCAL"}) RETURN p`
@@ -99,22 +99,22 @@ If bofhound refuses to parse, open an issue upstream (or patch its `ldapsearch` 
 
 ## Coverage limits
 
-- **Trust enumeration** — this BOF doesn't traverse forest trusts. For multi-domain forests, run the recipe against each DC (change `--ip` and `--domain`) and merge the resulting log directories in one bofhound pass.
-- **Cert-services (ADCS)** — the ADCS collection needs queries against the Configuration NC and the schema NC. Add:
+- **Trust enumeration** - this BOF doesn't traverse forest trusts. For multi-domain forests, run the recipe against each DC (change `--ip` and `--domain`) and merge the resulting log directories in one bofhound pass.
+- **Cert-services (ADCS)** - the ADCS collection needs queries against the Configuration NC and the schema NC. Add:
    ```
    adwsldapsearch --domain lab.local --query (objectClass=*) --attrs *,ntsecuritydescriptor --dn CN=Configuration,DC=lab,DC=local
    ```
-- **LAPS / gMSA managed passwords** — attributes are protected; a query with `*` returns them only if the querying identity has read rights.
-- **AzureAD graph edges** — not in scope; on-prem AD only.
+- **LAPS / gMSA managed passwords** - attributes are protected; a query with `*` returns them only if the querying identity has read rights.
+- **AzureAD graph edges** - not in scope; on-prem AD only.
 
 ## OPSEC note
 
-`(objectClass=*)` with `nTSecurityDescriptor` returns a lot — several MB of NBFSE per DC. Payload is authenticated NNS-sealed inside the existing ADWS session, so it's not visible in plaintext, but the burst size and the follow-up `Pull` cadence make it obvious in flow-based sensors watching TCP/9389. If you're time-constrained on a live engagement, split by object class and stagger, or scope the base DN to `OU=Something` instead of the domain root.
+`(objectClass=*)` with `nTSecurityDescriptor` returns a lot - several MB of NBFSE per DC. Payload is authenticated NNS-sealed inside the existing ADWS session, so it's not visible in plaintext, but the burst size and the follow-up `Pull` cadence make it obvious in flow-based sensors watching TCP/9389. If you're time-constrained on a live engagement, split by object class and stagger, or scope the base DN to `OU=Something` instead of the domain root.
 
 ## References
 
 - MS-ADDM XPath-Level-1 Selection language (the `ad:all` SelectionProperty)
-- SharpHound schema — [BloodHound CE JSON schema v5/v6](https://github.com/SpecterOps/BloodHound/blob/main/packages/go/ein/README.md)
-- [bofhound](https://github.com/coffeegist/bofhound) — CS-log-to-SharpHound-JSON converter
-- [SOAPHound](https://github.com/FalconForceTeam/SOAPHound) — .NET reference implementation
-- [BridgeHead](https://github.com/ZakiPedio/BridgeHead) — the C++ library this BOF is based on
+- SharpHound schema - [BloodHound CE JSON schema v5/v6](https://github.com/SpecterOps/BloodHound/blob/main/packages/go/ein/README.md)
+- [bofhound](https://github.com/coffeegist/bofhound) - CS-log-to-SharpHound-JSON converter
+- [SOAPHound](https://github.com/FalconForceTeam/SOAPHound) - .NET reference implementation
+- [BridgeHead](https://github.com/ZakiPedio/BridgeHead) - the C++ library this BOF is based on

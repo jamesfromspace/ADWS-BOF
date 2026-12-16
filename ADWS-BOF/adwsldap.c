@@ -66,7 +66,7 @@
 #define FALSE 0
 	typedef int BOOL;
 
-	/* ─── Win32 handle / socket types ───────────────────────────────────────── */
+	/* --- Win32 handle / socket types ----------------------------------------- */
 #ifndef INVALID_SOCKET
 #define INVALID_SOCKET ((SOCKET)(~0ULL))
 #endif
@@ -74,7 +74,7 @@
 #define INVALID_HANDLE ((HANDLE)(~0ULL))
 #endif
 
-	/* ─── SSPI opaque handle structs (security.h layout) ────────────────────── */
+	/* --- SSPI opaque handle structs (security.h layout) ---------------------- */
 	typedef struct { uptr dwLower; uptr dwUpper; } SecHandle;
 	typedef SecHandle CredHandle;
 	typedef SecHandle CtxtHandle;
@@ -191,7 +191,7 @@
 		return (unsigned char)adws_tolower(*a) - (unsigned char)adws_tolower(*b);
 	}
 
-	/* ─── Dynamic heap (wraps HeapAlloc/HeapFree) --- */
+	/* --- Dynamic heap (wraps HeapAlloc/HeapFree) --- */
 
 	static HANDLE g_heap;
 	static PFN_HeapAlloc  pfn_HeapAlloc;
@@ -216,7 +216,7 @@
 		return p;
 	}
 
-	/* ─── Dynamic byte buffer ---──────────────── */
+	/* --- Dynamic byte buffer ------------------- */
 
 	typedef struct {
 		u8* data;
@@ -249,7 +249,7 @@
 	static void buf_free(Buf* b) { adws_free(b->data); b->data = NULL; b->len = 0; b->cap = 0; }
 	static Buf buf_new(void) { Buf b; b.data = NULL; b.len = 0; b.cap = 0; return b; }
 
-	/* ─── VarInt (LEB128 / MC-NMF MBI) ---────── */
+	/* --- VarInt (LEB128 / MC-NMF MBI) --------- */
 
 	static int varint_encode(Buf* out, u32 value) {
 		do {
@@ -270,7 +270,7 @@
 		*consumed = 0; return 0; /* error */
 	}
 
-	/* ─── Base64 ------ */
+	/* --- Base64 ------ */
 
 
 
@@ -307,7 +307,7 @@
 		return TRUE;
 	}
 
-	/* ─── XML / string escaping ---────────────── */
+	/* --- XML / string escaping ----------------- */
 
 	static int xml_escape_str(Buf* out, const char* s, size_t len) {
 		for (size_t i = 0; i < len; i++) {
@@ -338,7 +338,7 @@
 		*lenp = (size_t)(w - s);
 	}
 
-	/* ─── Tiny itoa (unsigned) ---──────────────── */
+	/* --- Tiny itoa (unsigned) ------------------- */
 
 	static int u32_to_str(u32 v, char* buf, size_t buflen) {
 		if (!buflen) return 0;
@@ -357,7 +357,7 @@
 		buf[width] = 0; return width;
 	}
 
-	/* ─── UUID generation (uses GetTickCount for entropy; not cryptographic) ── */
+	/* --- UUID generation (uses GetTickCount for entropy; not cryptographic) -- */
 
 	static PFN_GetTickCount pfn_GetTickCount;
 
@@ -383,7 +383,7 @@
 		u64_to_hex((b) & 0xFFFFFFFFFFFFULL, out + 24, 12); out[36] = 0;
 	}
 
-	/* ─── WinSock state ---────────────────────── */
+	/* --- WinSock state ------------------------- */
 
 	static PFN_WSAStartup     pfn_WSAStartup;
 	static PFN_WSACleanup     pfn_WSACleanup;
@@ -399,7 +399,7 @@
 	static PFN_WSAGetLastError pfn_WSAGetLastError;
 	static PFN_ioctlsocket    pfn_ioctlsocket;
 
-	/* ─── SSPI state ---───────────────────────── */
+	/* --- SSPI state ---------------------------- */
 
 	static PFN_AcquireCredHandle pfn_AcquireCredHandle;
 	static PFN_InitSecCtx        pfn_InitSecCtx;
@@ -412,7 +412,7 @@
 	static PFN_DsGetDcNameA     pfn_DsGetDcNameA;
 	static PFN_NetApiBufferFree pfn_NetApiBufferFree;
 
-	/* ─── TCP socket ---───────────────────────── */
+	/* --- TCP socket ---------------------------- */
 
 #define SOL_SOCKET   0xFFFF
 #define SO_RCVTIMEO  0x1006
@@ -497,7 +497,7 @@
 		return TRUE;
 	}
 
-	/* ─── SSPI / NTLM Negotiator ---───────────── */
+	/* --- SSPI / NTLM Negotiator ---------------- */
 
 	typedef struct {
 		CredHandle cred;
@@ -506,8 +506,8 @@
 		int        complete;
 		char* target_name; /* "host/fqdn" */
 		SecPkgContext_Sizes sizes;
-		u32        send_seq;   // ← add this
-		u32        recv_seq;   // ← add this
+		u32        send_seq;   // <- add this
+		u32        recv_seq;   // <- add this
 	} NtlmCtx;
 
 	static int ntlm_init(NtlmCtx* n, const char* domain, const char* username,
@@ -686,7 +686,7 @@
 		adws_memset(n, 0, sizeof(*n));
 	}
 
-	/* ─── NNS session (MS-NNS) ---─────────────── */
+	/* --- NNS session (MS-NNS) ------------------ */
 	/* NNS data packet: [4-byte LE payload_size][sig][ciphertext]
 	   Handshake packet: [msgId][1][0][len_hi][len_lo][token...]  */
 
@@ -738,7 +738,7 @@
 			if (msg_id == NNS_DONE) { buf_free(&srv); return TRUE; }
 			if (msg_id == NNS_ERROR) { buf_free(&srv); return FALSE; }
 			if (msg_id != NNS_IN_PROGRESS) { buf_free(&srv); return FALSE; }
-			/* Process challenge → response */
+			/* Process challenge -> response */
 			tok = buf_new();
 			int ok = ntlm_get_token(nns->ntlm, srv.data, srv.len, &tok);
 			buf_free(&srv);
@@ -818,7 +818,7 @@
 		return n;
 	}
 
-	/* ─── NMF Framer (MC-NMF) ---──────────────── */
+	/* --- NMF Framer (MC-NMF) ------------------- */
 
 #define NMF_VERSION         0x00
 #define NMF_MODE            0x01
@@ -845,7 +845,7 @@
 
 		while (ctx->rpos >= ctx->rbuf.len) {
 
-			/* Heap-allocated scratch — 64 KB on the BOF stack is unsafe with /GS-/Gs9999999 */
+			/* Heap-allocated scratch - 64 KB on the BOF stack is unsafe with /GS-/Gs9999999 */
 			HANDLE hHeap = KERNEL32$GetProcessHeap();
 			u8* tmp = (u8*)KERNEL32$HeapAlloc(hHeap, 8, 65536);
 			if (!tmp) return FALSE;
@@ -1026,7 +1026,7 @@
 			r->dict_buf[i] = (char)b;
 		}
 		r->dict_buf[dict_len] = 0;
-		/* count strings — NUL terminators, plus one more if last byte isn't NUL */
+		/* count strings - NUL terminators, plus one more if last byte isn't NUL */
 		u32 count = 0;
 		for (u32 i = 0; i < dict_len; i++) if (!r->dict_buf[i]) count++;
 		if (dict_len > 0 && r->dict_buf[dict_len - 1] != 0) count++;
@@ -1125,7 +1125,7 @@
 				for (int i = dn - 1; i >= 0; i--) buf_push(xml, (u8)dtmp[i]);
 			}
 		}
-		else if (base == 0x92) { /* FloatText — 4 bytes */
+		else if (base == 0x92) { /* FloatText - 4 bytes */
 			u8 b[4];
 			for (int i = 0; i < 4; i++) { if (!nbfse_read_byte(r, &b[i])) return FALSE; }
 			buf_append_str(xml, "0x");
@@ -1133,7 +1133,7 @@
 				(u64)b[0] << 24 | (u64)b[1] << 16 | (u64)b[2] << 8 | (u64)b[3], tmp, 8);
 			buf_append_str(xml, tmp);
 		}
-		else if (base == 0x94) { /* DoubleText — 8 bytes */
+		else if (base == 0x94) { /* DoubleText - 8 bytes */
 			u8 b[8];
 			for (int i = 0; i < 8; i++) { if (!nbfse_read_byte(r, &b[i])) return FALSE; }
 			buf_append_str(xml, "0x");
@@ -1142,7 +1142,7 @@
 				(u64)b[4] << 24 | (u64)b[5] << 16 | (u64)b[6] << 8 | (u64)b[7], tmp, 16);
 			buf_append_str(xml, tmp);
 		}
-		else if (base == 0x96) { /* DecimalText — 16 bytes, skip */
+		else if (base == 0x96) { /* DecimalText - 16 bytes, skip */
 			u8 b[16];
 			for (int i = 0; i < 16; i++) { if (!nbfse_read_byte(r, &b[i])) return FALSE; }
 		}
@@ -1158,7 +1158,7 @@
 			u32 len; if (!nbfse_read_u32le(r, &len)) return FALSE;
 			if (!nbfse_read_utf8(r, len, xml)) return FALSE;
 		}
-		else if (base == 0xA0) { /* Bytes16Text — length u16, emit base64 */
+		else if (base == 0xA0) { /* Bytes16Text - length u16, emit base64 */
 			u32 len; if (!nbfse_read_u16le(r, &len)) return FALSE;
 			if (len > 1024 * 1024) return FALSE; /* sanity cap 1MB */
 			u8* bytes = (u8*)adws_alloc(len + 1);
@@ -1170,7 +1170,7 @@
 			base64_encode(xml, bytes, len);
 			adws_free(bytes);
 		}
-		else if (base == 0xA2) { /* Bytes32Text — length u32, emit base64 */
+		else if (base == 0xA2) { /* Bytes32Text - length u32, emit base64 */
 			u32 len; if (!nbfse_read_u32le(r, &len)) return FALSE;
 			if (len > 4 * 1024 * 1024) return FALSE; /* sanity cap 4MB */
 			u8* bytes = (u8*)adws_alloc(len + 1);
@@ -1182,9 +1182,9 @@
 			base64_encode(xml, bytes, len);
 			adws_free(bytes);
 		}
-		else if (base == 0xA4) { /* EmptyText — nothing to emit */
+		else if (base == 0xA4) { /* EmptyText - nothing to emit */
 		}
-		else if (base == 0xA6) { /* TimeSpanText — 8 bytes LE */
+		else if (base == 0xA6) { /* TimeSpanText - 8 bytes LE */
 			u8 b[8];
 			for (int i = 0; i < 8; i++) { if (!nbfse_read_byte(r, &b[i])) return FALSE; }
 			u64 v = (u64)b[0] | (u64)b[1] << 8 | (u64)b[2] << 16 | (u64)b[3] << 24 |
@@ -1198,7 +1198,7 @@
 				for (int i = dn - 1; i >= 0; i--) buf_push(xml, (u8)dtmp[i]);
 			}
 		}
-		else if (base == 0xA8) { /* DateTimeText — 8 bytes LE */
+		else if (base == 0xA8) { /* DateTimeText - 8 bytes LE */
 			u8 b[8];
 			for (int i = 0; i < 8; i++) { if (!nbfse_read_byte(r, &b[i])) return FALSE; }
 			u64 v = (u64)b[0] | (u64)b[1] << 8 | (u64)b[2] << 16 | (u64)b[3] << 24 |
@@ -1212,12 +1212,12 @@
 				for (int i = dn - 1; i >= 0; i--) buf_push(xml, (u8)dtmp[i]);
 			}
 		}
-		else if (base == 0xAA) { /* DictionaryText — static dict varint index */
+		else if (base == 0xAA) { /* DictionaryText - static dict varint index */
 			u32 idx; if (!nbfse_read_varint(r, &idx)) return FALSE;
 			const char* s = nbfse_dict_lookup(r, idx);
 			if (!buf_append_str(xml, s)) return FALSE;
 		}
-		else if (base == 0xAC) { /* UniqueIdText (GUID) — 16 bytes Windows byte-order */
+		else if (base == 0xAC) { /* UniqueIdText (GUID) - 16 bytes Windows byte-order */
 			u8 bytes[16];
 			for (int i = 0; i < 16; i++) {
 				u8 b; if (!nbfse_read_byte(r, &b)) return FALSE;
@@ -1239,7 +1239,7 @@
 				tmp, 12);
 			buf_append(xml, (u8*)tmp, 12);
 		}
-		else if (base == 0x9E) { /* Bytes8Text — length u8, emit base64 */
+		else if (base == 0x9E) { /* Bytes8Text - length u8, emit base64 */
 			u32 len; if (!nbfse_read_u8(r, &len)) return FALSE;
 			u8* bytes = (u8*)adws_alloc(len + 1);
 			if (!bytes) return FALSE;
@@ -1250,12 +1250,12 @@
 			base64_encode(xml, bytes, len);
 			adws_free(bytes);
 		}
-		else if (base == 0xAE) { /* DictionaryText — static dict varint index */
+		else if (base == 0xAE) { /* DictionaryText - static dict varint index */
 			u32 idx; if (!nbfse_read_varint(r, &idx)) return FALSE;
 			const char* s = nbfse_dict_lookup(r, idx);
 			if (!buf_append_str(xml, s)) return FALSE;
 		}
-		else if (base == 0xB0) { /* UniqueIdText (GUID) — 16 bytes Windows byte-order */
+		else if (base == 0xB0) { /* UniqueIdText (GUID) - 16 bytes Windows byte-order */
 			u8 bytes[16];
 			for (int i = 0; i < 16; i++) {
 				u8 b; if (!nbfse_read_byte(r, &b)) return FALSE;
@@ -1283,7 +1283,7 @@
 		else if (base == 0xB6) { /* BooleanTrueText */
 			buf_append_str(xml, "TRUE");
 		}
-		else if (base == 0xB8) { /* Char — 2 bytes UTF-16LE */
+		else if (base == 0xB8) { /* Char - 2 bytes UTF-16LE */
 			u32 cp; if (!nbfse_read_u16le(r, &cp)) return FALSE;
 			if (cp < 0x80) {
 				buf_push(xml, (u8)cp);
@@ -1298,7 +1298,7 @@
 				buf_push(xml, (u8)(0x80 | (cp & 0x3F)));
 			}
 		}
-		else if (base == 0xBA) { /* Utf16Text — length u8 byte count */
+		else if (base == 0xBA) { /* Utf16Text - length u8 byte count */
 			u32 len; if (!nbfse_read_u8(r, &len)) return FALSE;
 			for (u32 i = 0; i < len; i++) {
 				u8 lo; if (!nbfse_read_byte(r, &lo)) return FALSE;
@@ -1310,7 +1310,7 @@
 				}
 			}
 		}
-		else if (base == 0xBC) { /* Base64BinaryText — length u8 */
+		else if (base == 0xBC) { /* Base64BinaryText - length u8 */
 			u32 len; if (!nbfse_read_u8(r, &len)) return FALSE;
 			u8* bytes = (u8*)adws_alloc(len + 1);
 			if (!bytes) return FALSE;
@@ -1322,7 +1322,7 @@
 			adws_free(bytes);
 		}
 		else {
-			/* Unknown opcode — log and skip to avoid corrupting output */
+			/* Unknown opcode - log and skip to avoid corrupting output */
 
 		}
 
@@ -1517,7 +1517,7 @@
 			elem_utf8[2 + llen] = 0; elem_name = elem_utf8;
 		}
 		else {
-			/* text/value opcode — pass with_end flag from odd bit */
+			/* text/value opcode - pass with_end flag from odd bit */
 			int with_end = (opcode & 1);
 			return nbfse_decode_value(r, opcode, xml, with_end);
 		}
@@ -1570,7 +1570,7 @@
 		return TRUE;
 	}
 
-	/* ─── MC-NBFSE encoder (XML → binary SOAP) ---─── */
+	/* --- MC-NBFSE encoder (XML -> binary SOAP) ------ */
 
 
 	typedef struct {
@@ -1693,7 +1693,7 @@
 	static void enc_emit_text(Buf* out, const char* text, size_t len) {
 		if (!len) return;
 
-		/* Special case: urn:uuid: → UniqueIdText (0xAC) */
+		/* Special case: urn:uuid: -> UniqueIdText (0xAC) */
 		if (len >= 45 && adws_memcmp(text, "urn:uuid:", 9) == 0) {
 			const char* u = text + 9;
 			u8 bytes[16];
@@ -1713,7 +1713,7 @@
 			return;
 		}
 
-		/* Static dictionary lookup → DictionaryText (0xAA) */
+		/* Static dictionary lookup -> DictionaryText (0xAA) */
 		u32 dict_idx = 0;
 		if (dict_lookup(text, len, &dict_idx)) {
 			buf_push(out, 0xAA);
@@ -1746,7 +1746,7 @@
 		while (e.p < e.end) {
 			if (e.p >= e.end) break;
 			if (*e.p != '<') {
-				/* text content — NO whitespace stripping, match BridgeHead exactly */
+				/* text content - NO whitespace stripping, match BridgeHead exactly */
 				const char* ts = e.p;
 				while (e.p < e.end && *e.p != '<') e.p++;
 				const char* te = e.p;
@@ -1840,7 +1840,7 @@
 				name_stack[depth][qlen] = 0;
 			}
 
-			/* Read attributes — no enc_skip_ws between elements */
+			/* Read attributes - no enc_skip_ws between elements */
 			enc_skip_ws(&e);
 			int self_close = 0;
 			while (e.p < e.end && *e.p != '>' && !(*e.p == '/' && e.p + 1 < e.end && e.p[1] == '>')) {
@@ -1975,7 +1975,7 @@
 		return FALSE;
 	}
 
-	/* ─── ADWS data structures ---──────────────── */
+	/* --- ADWS data structures ------------------- */
 
 	typedef struct {
 		char* name;
@@ -1997,7 +1997,7 @@
 		size_t      cap;
 	} AdwsResult;
 
-	/* ─── ADWS Client context ---───────────────── */
+	/* --- ADWS Client context -------------------- */
 
 	typedef struct {
 		SOCKET   sock;
@@ -2014,7 +2014,7 @@
 		if (!nmf_recv_envelope(&c->nmf, &raw)) { buf_free(&raw); }
 		return raw;
 	}
-	/* ─── Template fill ---─────────────────────── */
+	/* --- Template fill -------------------------- */
 
 	/* Replace all {key} in tmpl with value.  Returns new heap string. */
 	static char* fill_template(const char* tmpl, const char* key, const char* value) {
@@ -2058,7 +2058,7 @@
 		return cur;
 	}
 
-	/* ─── SOAP request/response round-trip ---─── */
+	/* --- SOAP request/response round-trip ------ */
 	static int adws_send_request(AdwsClient* c, const char* xml) {
 		Buf enc = buf_new();
 		nbfse_encode_xml(xml, adws_strlen(xml), &enc);
@@ -2077,7 +2077,7 @@
 		return (char*)xml.data; /* caller owns */
 	}
 
-	/* ─── ADWS Client lifecycle ---─────────────── */
+	/* --- ADWS Client lifecycle ------------------ */
 	//DECLSPEC_IMPORT DWORD WINAPI KERNEL32$HeapAlloc( HANDLE hHeap,
 
 	AdwsClient* adws_connect(
@@ -2360,13 +2360,13 @@
 		"</s:Body>"
 		"</s:Envelope>";
 
-	/* ─── ADWS operations ---──────────────────── */
+	/* --- ADWS operations ----------------------- */
 
 	/* Build attribute XML list for Enumerate / Get.
 	 * A "*" entry expands to <ad:SelectionProperty>ad:all</ad:SelectionProperty>,
 	 * which asks ADWS for the default attribute set. Combining "*" with named
 	 * constructed attributes (e.g. "*,ntsecuritydescriptor") is the pattern used
-	 * by BloodHound-shaped collectors — the default set plus the named extras
+	 * by BloodHound-shaped collectors - the default set plus the named extras
 	 * come back in one Pull. */
 	static char* build_attr_list(const char** attrs, int n) {
 		Buf b = buf_new();
@@ -2557,7 +2557,7 @@
 		return NULL;
 	}
 
-	/* ── Enumerate ---───────────────────────────── */
+	/* -- Enumerate -------------------------------- */
 
 	typedef int (*AdwsCallback)(const AdwsObject* obj, void* userdata);
 
@@ -2712,7 +2712,7 @@
 					}
 					obj_name[nl] = 0;
 
-					/* skip unknown/garbage element names — treat as continuation wrapper */
+					/* skip unknown/garbage element names - treat as continuation wrapper */
 					if (obj_name[0] == '?') {
 						/* This is a continuation frame for the previous object */
 						char* content_start = ip;
@@ -2781,7 +2781,7 @@
 								}
 
 								if (!found) {
-									/* New attribute — add it */
+									/* New attribute - add it */
 									last->attrs = (AdwsAttr*)adws_realloc(
 										last->attrs,
 										last->attr_count * sizeof(AdwsAttr),
@@ -2906,7 +2906,7 @@
 			}
 		}
 
-		/* new object — grow array if needed */
+		/* new object - grow array if needed */
 		if (r->count >= r->cap) {
 			size_t newcap = r->cap ? r->cap * 2 : 16;
 			AdwsObject* p;
@@ -2958,7 +2958,7 @@
 
 
 
-	/* ─── GUID / SID parsing (matching BridgeHead reference) ─────────────────── */
+	/* --- GUID / SID parsing (matching BridgeHead reference) ------------------- */
 
 	int adws_parse_guid(const u8* bytes, char out[39]) {
 		if (!bytes) return FALSE;
